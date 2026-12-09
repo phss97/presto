@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENDOR_DIR="${ROOT_DIR}/Vendor"
-LLAMA_TAG="${LLAMA_TAG:-b12289}"
+LLAMA_TAG="${LLAMA_TAG:-b13084}"
 ZIP_NAME="llama-${LLAMA_TAG}-xcframework.zip"
 DOWNLOAD_URL="https://github.com/ggml-org/llama.cpp/releases/download/${LLAMA_TAG}/${ZIP_NAME}"
 TARGET_XCFRAMEWORK="${VENDOR_DIR}/llama.xcframework"
