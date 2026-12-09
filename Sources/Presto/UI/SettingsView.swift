@@ -11,7 +11,7 @@ public struct SettingsView: View {
 
     /// Shown in the settings header; "swift run" has no bundle, so keep a fallback.
     private static var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2"
     }
 
     public var body: some View {
