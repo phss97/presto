@@ -62,6 +62,8 @@ public actor LlamaCppBackend {
         to targetLanguage: Language,
         localModel: LocalModel?,
         modelURL: URL,
+        preserveMixedLanguages: Bool = true,
+        customInstructions: String = "",
         onLoadingModel: (@Sendable () -> Void)? = nil
     ) async throws -> String {
         idleUnloadTask?.cancel()
@@ -88,10 +90,19 @@ public actor LlamaCppBackend {
             llama_memory_clear(memory, true)
         }
 
-        let systemPrompt = TranslationPromptBuilder.systemInstructions(for: targetLanguage)
+        let systemPrompt = TranslationPromptBuilder.systemInstructions(
+            for: targetLanguage,
+            preserveMixedLanguages: preserveMixedLanguages,
+            customInstructions: customInstructions
+        )
         let userPrompt = TranslationPromptBuilder.userPrompt(for: text, targetLanguage: targetLanguage)
         let formattedPrompt = (localModel?.usesGemmaTurns ?? false)
-            ? TranslationPromptBuilder.gemmaPrompt(for: text, targetLanguage: targetLanguage)
+            ? TranslationPromptBuilder.gemmaPrompt(
+                for: text,
+                targetLanguage: targetLanguage,
+                preserveMixedLanguages: preserveMixedLanguages,
+                customInstructions: customInstructions
+            )
             : formatChatPrompt(model: model, system: systemPrompt, user: userPrompt)
 
         let promptTokens = try tokenize(text: formattedPrompt, vocab: vocab, addSpecial: true, parseSpecial: true)

@@ -133,6 +133,50 @@ public struct SettingsView: View {
             }
 
             ModelSelectionSection()
+
+            Section("Advanced") {
+                DisclosureGroup("Prompt & Behavior") {
+                    Toggle("Keep embedded foreign words", isOn: $preferences.preserveMixedLanguages)
+
+                    Text("When text mixes languages, translate the main language and keep embedded words from other languages as written.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("Custom Instructions")
+                                .font(.system(size: 12, weight: .medium))
+                            Spacer()
+                            if !preferences.customInstructions.isEmpty {
+                                Button("Clear") {
+                                    preferences.customInstructions = ""
+                                }
+                                .controlSize(.small)
+                            }
+                        }
+
+                        TextEditor(text: $preferences.customInstructions)
+                            .font(.system(size: 12))
+                            .frame(height: 76)
+                            .padding(4)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(Color(nsColor: .textBackgroundColor))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .strokeBorder(Color.primary.opacity(0.15), lineWidth: 1)
+                            )
+
+                        Text("Appended to the translation system prompt (for tone, glossary, or extra rules).")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.top, 4)
+                }
+            }
         }
         .formStyle(.grouped)
         .frame(width: 540, height: 640)

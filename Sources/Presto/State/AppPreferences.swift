@@ -70,6 +70,8 @@ public final class AppPreferences {
         static let customModelPath = "presto.customModelPath"
         static let showMenuBarIcon = "presto.showMenuBarIcon"
         static let didOfferLaunchAtLogin = "presto.didOfferLaunchAtLogin"
+        static let preserveMixedLanguages = "presto.preserveMixedLanguages"
+        static let customInstructions = "presto.customInstructions"
     }
 
     private let defaults = UserDefaults.standard
@@ -144,6 +146,18 @@ public final class AppPreferences {
         }
     }
 
+    public var preserveMixedLanguages: Bool {
+        didSet {
+            defaults.set(preserveMixedLanguages, forKey: Keys.preserveMixedLanguages)
+        }
+    }
+
+    public var customInstructions: String {
+        didSet {
+            defaults.set(customInstructions, forKey: Keys.customInstructions)
+        }
+    }
+
     public var onShortcutsChanged: (() -> Void)?
 
     public var defaultLanguage: Language {
@@ -191,6 +205,8 @@ public final class AppPreferences {
         self.customModelPath = customPath
         self.showMenuBarIcon = defaults.bool(forKey: Keys.showMenuBarIcon)
         self.didOfferLaunchAtLogin = defaults.bool(forKey: Keys.didOfferLaunchAtLogin)
+        self.preserveMixedLanguages = defaults.object(forKey: Keys.preserveMixedLanguages) as? Bool ?? true
+        self.customInstructions = defaults.string(forKey: Keys.customInstructions) ?? ""
     }
 
     public func recordLanguageUse(_ language: Language) {

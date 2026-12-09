@@ -3,16 +3,33 @@ import Foundation
 import Observation
 
 public enum TranslationPromptBuilder {
-    public static func systemInstructions(for targetLanguage: Language) -> String {
-        """
-        You are a precise, native-quality translation engine.
-        Translate the user's text inside <source_text> tags into \(targetLanguage.englishName) (language code: \(targetLanguage.code)).
-        Rules:
-        - Output ONLY the translated text. Do not include notes, explanations, greetings, or surrounding XML tags.
-        - Preserve original line breaks, paragraph structure, bullet points, markdown, URLs, and code identifiers.
-        - Match the register, tone, and punctuation style of the source text.
-        - If the text is already in \(targetLanguage.englishName), return it unchanged.
-        """
+    public static func systemInstructions(
+        for targetLanguage: Language,
+        preserveMixedLanguages: Bool = true,
+        customInstructions: String = ""
+    ) -> String {
+        var lines = [
+            "You are a precise, native-quality translation engine.",
+            "Translate the user's text inside <source_text> tags into \(targetLanguage.englishName) (language code: \(targetLanguage.code)).",
+            "Rules:",
+            "- Output ONLY the translated text. Do not include notes, explanations, greetings, or surrounding XML tags.",
+            "- Preserve original line breaks, paragraph structure, bullet points, markdown, URLs, and code identifiers.",
+            "- Match the register, tone, and punctuation style of the source text."
+        ]
+
+        if preserveMixedLanguages {
+            lines.append("- When the source text mixes languages, identify its dominant language and translate that into \(targetLanguage.englishName), keeping embedded words or short phrases written in another language (e.g., English terms inside Portuguese) in their original language.")
+        }
+
+        lines.append("- Only return the text unchanged if the entire text is already written in \(targetLanguage.englishName); closely related languages (such as Portuguese and Spanish) must still be translated.")
+
+        let extra = customInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !extra.isEmpty {
+            lines.append("Additional instructions:")
+            lines.append(extra)
+        }
+
+        return lines.joined(separator: "\n")
     }
 
     public static func userPrompt(for text: String, targetLanguage: Language) -> String {
@@ -26,8 +43,23 @@ public enum TranslationPromptBuilder {
 
     /// Gemma turn format. TranslateGemma's GGUF chat template only accepts structured
     /// source/target blocks, so the instruction goes in the user turn instead.
-    public static func gemmaPrompt(for text: String, targetLanguage: Language) -> String {
-        let instruction = "Translate the following text into \(targetLanguage.englishName) (\(targetLanguage.nativeName)). Reply with ONLY the translation, keeping line breaks, punctuation, and formatting."
+    public static func gemmaPrompt(
+        for text: String,
+        targetLanguage: Language,
+        preserveMixedLanguages: Bool = true,
+        customInstructions: String = ""
+    ) -> String {
+        var parts = [
+            "Translate the following text into \(targetLanguage.englishName) (\(targetLanguage.nativeName)). Reply with ONLY the translation, keeping line breaks, punctuation, and formatting. Closely related languages (such as Portuguese and Spanish) must still be translated."
+        ]
+        if preserveMixedLanguages {
+            parts.append("When the text mixes languages, translate the dominant language and keep embedded words or short phrases from other languages in their original language.")
+        }
+        let extra = customInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !extra.isEmpty {
+            parts.append(extra)
+        }
+        let instruction = parts.joined(separator: " ")
         return "<start_of_turn>user\n\(instruction)\n<source_text>\n\(text)\n</source_text><end_of_turn>\n<start_of_turn>model\n"
     }
 
@@ -221,12 +253,20 @@ public final class TranslationCoordinator {
         anchor: CGPoint
     ) async throws -> String {
         let engine = try resolveEngine()
+        let preferences = AppPreferences.shared
+        let preserveMixed = preferences.preserveMixedLanguages
+        let customInstructions = preferences.customInstructions
 
         switch engine {
         case .apple:
             hudStatus = .translating(languageName: targetLanguage.englishName, engineBadge: "Apple LLM")
             onShowHUD?(anchor)
-            return try await appleBackend.translate(text: text, to: targetLanguage)
+            return try await appleBackend.translate(
+                text: text,
+                to: targetLanguage,
+                preserveMixedLanguages: preserveMixed,
+                customInstructions: customInstructions
+            )
 
         case .local(let model, let modelURL):
             let alreadyLoaded = await LlamaCppBackend.shared.isModelLoaded()
@@ -243,6 +283,8 @@ public final class TranslationCoordinator {
                 to: targetLanguage,
                 localModel: model,
                 modelURL: modelURL,
+                preserveMixedLanguages: preserveMixed,
+                customInstructions: customInstructions,
                 onLoadingModel: {
                     Task { @MainActor in
                         TranslationCoordinator.shared.hudStatus = .loadingModel(languageName: targetLanguage.englishName)

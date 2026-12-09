@@ -31,6 +31,8 @@ Click **Download** on a local model and Presto stores it in `~/Library/Applicati
 
 **Fallback** picks a second model for when the selected one isn't ready — for example while a new model is downloading, or when Apple Intelligence is unavailable. Presto never starts a download on its own, so an unconfigured model shows a reminder instead of a progress bar.
 
+Under **Settings → Advanced → Prompt & Behavior**, you can toggle keeping embedded foreign words when mixing languages (on by default) and add custom instructions to the translation system prompt.
+
 ## Install
 
 ```bash

@@ -50,7 +50,12 @@ public struct AppleFoundationModelBackend: Sendable {
         }
     }
 
-    public func translate(text: String, to targetLanguage: Language) async throws -> String {
+    public func translate(
+        text: String,
+        to targetLanguage: Language,
+        preserveMixedLanguages: Bool = true,
+        customInstructions: String = ""
+    ) async throws -> String {
         let rootSchema = DynamicGenerationSchema(
             name: "TranslationOutput",
             description: "Exact translation of the input text into the target language",
@@ -64,7 +69,11 @@ public struct AppleFoundationModelBackend: Sendable {
         )
         let schema = try GenerationSchema(root: rootSchema, dependencies: [])
 
-        let instructions = TranslationPromptBuilder.systemInstructions(for: targetLanguage)
+        let instructions = TranslationPromptBuilder.systemInstructions(
+            for: targetLanguage,
+            preserveMixedLanguages: preserveMixedLanguages,
+            customInstructions: customInstructions
+        )
         let userPrompt = TranslationPromptBuilder.userPrompt(for: text, targetLanguage: targetLanguage)
 
         let session = LanguageModelSession(
