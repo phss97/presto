@@ -41,39 +41,32 @@ public enum TranslationPromptBuilder {
         """
     }
 
-    /// Gemma turn format. TranslateGemma's GGUF chat template only accepts structured
-    /// source/target blocks, so the instruction goes in the user turn instead.
-    public static func gemmaPrompt(
-        for text: String,
-        targetLanguage: Language,
-        preserveMixedLanguages: Bool = true,
-        customInstructions: String = ""
-    ) -> String {
-        var parts = [
-            "Translate the following text into \(targetLanguage.englishName) (\(targetLanguage.nativeName)). Reply with ONLY the translation, keeping line breaks, punctuation, and formatting. Closely related languages (such as Portuguese and Spanish) must still be translated."
-        ]
-        if preserveMixedLanguages {
-            parts.append("When the text mixes languages, translate the dominant language and keep embedded words or short phrases from other languages in their original language.")
-        }
-        let extra = customInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !extra.isEmpty {
-            parts.append(extra)
-        }
-        let instruction = parts.joined(separator: " ")
-        return "<start_of_turn>user\n\(instruction)\n<source_text>\n\(text)\n</source_text><end_of_turn>\n<start_of_turn>model\n"
+    public static func gemma4Prompt(system: String, user: String) -> String {
+        "<|turn>system\n\(system)<turn|>\n<|turn>user\n\(user)<turn|>\n<|turn>model\n"
+    }
+
+    public static func hyMT2Prompt(system: String, user: String) -> String {
+        "<|startoftext|>\(system)<|extra_4|>\(user)<|extra_0|>"
+    }
+
+    public static func qwen35Prompt(system: String, user: String) -> String {
+        "<|im_start|>system\n\(system)<|im_end|>\n<|im_start|>user\n\(user)<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
     }
 
     public static func cleanOutput(_ raw: String, originalSource: String) -> String {
         var result = raw
 
-        // Strip any <think>...</think> blocks produced by reasoning models
-        if let thinkRegex = try? NSRegularExpression(pattern: "<think>[\\s\\S]*?</think>", options: [.caseInsensitive]) {
+        // Strip any <think>...</think> or Gemma 4 <|channel>thought...<channel|> reasoning blocks
+        if let thinkRegex = try? NSRegularExpression(
+            pattern: "<think>[\\s\\S]*?</think>|<\\|channel>thought[\\s\\S]*?<channel\\|>",
+            options: [.caseInsensitive]
+        ) {
             let range = NSRange(result.startIndex..<result.endIndex, in: result)
             result = thinkRegex.stringByReplacingMatches(in: result, options: [], range: range, withTemplate: "")
         }
 
-        // Strip accidental <source_text> or <translation> wrappers
-        for tag in ["<source_text>", "</source_text>", "<translation>", "</translation>"] {
+        // Strip accidental <source_text>, <translation>, or turn delimiter tags
+        for tag in ["<source_text>", "</source_text>", "<translation>", "</translation>", "<turn|>"] {
             result = result.replacingOccurrences(of: tag, with: "")
         }
 
@@ -132,7 +125,7 @@ public final class TranslationCoordinator {
                 return "Custom · \(url.lastPathComponent)"
             }
             return "Custom · no file chosen"
-        case .hyMT, .translateGemma, .qwen:
+        case .hyMT2, .gemma4E4B, .qwen35:
             guard let model = primary.localModel else { return primary.displayName }
             return localSummary(for: model)
         }
@@ -353,7 +346,7 @@ public final class TranslationCoordinator {
             return appleBackend.availabilityStatus().statusDescription
         case .custom:
             return "Choose a custom .gguf model in Presto settings"
-        case .hyMT, .qwen, .translateGemma:
+        case .hyMT2, .gemma4E4B, .qwen35:
             let name = primary.displayName
             if let model = primary.localModel,
                ModelManager.shared.isDownloading,

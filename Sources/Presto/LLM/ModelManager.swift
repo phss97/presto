@@ -16,71 +16,65 @@ public enum ModelManagerError: LocalizedError, Sendable {
 }
 
 public enum LocalModel: String, CaseIterable, Identifiable, Sendable {
-    case qwen
-    case hyMT
-    case translateGemma
+    case hyMT2
+    case gemma4E4B
+    case qwen35
 
     public var id: String { rawValue }
 
     public var displayName: String {
         switch self {
-        case .qwen:
-            return "Qwen 2.5 1.5B"
-        case .hyMT:
-            return "HY-MT1.5 1.8B"
-        case .translateGemma:
-            return "TranslateGemma 4B"
+        case .hyMT2:
+            return "Hy-MT2 7B"
+        case .gemma4E4B:
+            return "Gemma 4 E4B"
+        case .qwen35:
+            return "Qwen 3.5 9B"
         }
     }
 
     public var fileName: String {
         switch self {
-        case .qwen:
-            return "qwen2.5-1.5b-instruct-q4_k_m.gguf"
-        case .hyMT:
-            return "HY-MT1.5-1.8B-Q4_K_M.gguf"
-        case .translateGemma:
-            return "translategemma-4b-it-Q4_K_M.gguf"
+        case .hyMT2:
+            return "Hy-MT2-7B-Q4_K_M.gguf"
+        case .gemma4E4B:
+            return "gemma-4-E4B-it-Q4_K_M.gguf"
+        case .qwen35:
+            return "Qwen3.5-9B-Q4_K_M.gguf"
         }
     }
 
     public var sizeLabel: String {
         switch self {
-        case .qwen:
-            return "~986 MB"
-        case .hyMT:
-            return "~1.1 GB"
-        case .translateGemma:
-            return "~2.5 GB"
+        case .hyMT2:
+            return "~4.6 GB"
+        case .gemma4E4B:
+            return "~5.0 GB"
+        case .qwen35:
+            return "~5.7 GB"
         }
     }
 
     public var summary: String {
         switch self {
-        case .qwen:
-            return "General purpose · smallest download"
-        case .hyMT:
-            return "Translation-tuned · best quality per megabyte"
-        case .translateGemma:
-            return "Translation-tuned · widest language coverage"
+        case .hyMT2:
+            return "Translation-tuned · follows custom rules · 33 languages"
+        case .gemma4E4B:
+            return "Google generalist · natural phrasing · 140+ languages"
+        case .qwen35:
+            return "Strongest context & custom rules · 201 languages"
         }
     }
 
     public var downloadURL: URL {
         switch self {
-        case .qwen:
-            return URL(string: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true")!
-        case .hyMT:
-            return URL(string: "https://huggingface.co/tencent/HY-MT1.5-1.8B-GGUF/resolve/main/HY-MT1.5-1.8B-Q4_K_M.gguf?download=true")!
-        case .translateGemma:
-            return URL(string: "https://huggingface.co/42ailab/TranslateGemma-4B-GGUF/resolve/main/translategemma-4b-it-Q4_K_M.gguf?download=true")!
+        case .hyMT2:
+            return URL(string: "https://huggingface.co/tencent/Hy-MT2-7B-GGUF/resolve/main/Hy-MT2-7B-Q4_K_M.gguf?download=true")!
+        case .gemma4E4B:
+            return URL(string: "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf?download=true")!
+        case .qwen35:
+            return URL(string: "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf?download=true")!
         }
-    }
-
-    /// Gemma models ship a chat template that only accepts structured source/target blocks,
-    /// so they get plain Gemma turns instead of `llama_chat_apply_template`.
-    public var usesGemmaTurns: Bool {
-        self == .translateGemma
     }
 }
 

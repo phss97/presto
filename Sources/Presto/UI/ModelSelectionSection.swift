@@ -12,7 +12,7 @@ struct ModelSelectionSection: View {
         Section("Translation Model") {
             VStack(spacing: 0) {
                 ForEach(EnginePreference.allCases) { engine in
-                    if engine != .hyMT {
+                    if engine != EnginePreference.allCases.first {
                         Divider().padding(.leading, 26)
                     }
                     row(for: engine)
@@ -53,7 +53,7 @@ struct ModelSelectionSection: View {
                     HStack(spacing: 6) {
                         Text(engine.displayName)
                             .font(.system(size: 13, weight: .medium))
-                        if engine == .hyMT {
+                        if engine == .hyMT2 {
                             Text("Recommended")
                                 .font(.system(size: 9.5, weight: .semibold))
                                 .foregroundStyle(Color.accentColor)
@@ -81,7 +81,7 @@ struct ModelSelectionSection: View {
 
     private func subtitle(for engine: EnginePreference) -> String {
         switch engine {
-        case .hyMT, .qwen, .translateGemma:
+        case .hyMT2, .gemma4E4B, .qwen35:
             guard let model = engine.localModel else { return "" }
             return "\(model.summary) · \(model.sizeLabel)"
         case .appleOnly:
@@ -104,7 +104,7 @@ struct ModelSelectionSection: View {
                 Button("Choose…") { chooseCustomModel() }
                     .controlSize(.small)
             }
-        case .hyMT, .qwen, .translateGemma:
+        case .hyMT2, .gemma4E4B, .qwen35:
             if let model = engine.localModel {
                 if modelManager.isDownloading, modelManager.downloadingModel == model {
                     HStack(spacing: 6) {

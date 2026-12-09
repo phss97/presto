@@ -2,10 +2,10 @@ import Foundation
 import Observation
 
 public enum EnginePreference: String, CaseIterable, Codable, Identifiable, Sendable {
-    case hyMT
+    case hyMT2
+    case gemma4E4B
+    case qwen35
     case appleOnly
-    case qwen
-    case translateGemma
     case custom
 
     public var id: String { rawValue }
@@ -13,12 +13,12 @@ public enum EnginePreference: String, CaseIterable, Codable, Identifiable, Senda
     /// Local model this engine translates with; `nil` for Apple Intelligence and custom GGUFs.
     public var localModel: LocalModel? {
         switch self {
-        case .hyMT:
-            return .hyMT
-        case .translateGemma:
-            return .translateGemma
-        case .qwen:
-            return .qwen
+        case .hyMT2:
+            return .hyMT2
+        case .gemma4E4B:
+            return .gemma4E4B
+        case .qwen35:
+            return .qwen35
         case .appleOnly, .custom:
             return nil
         }
@@ -26,14 +26,14 @@ public enum EnginePreference: String, CaseIterable, Codable, Identifiable, Senda
 
     public var displayName: String {
         switch self {
-        case .hyMT:
-            return "HY-MT1.5 1.8B"
+        case .hyMT2:
+            return "Hy-MT2 7B"
+        case .gemma4E4B:
+            return "Gemma 4 E4B"
+        case .qwen35:
+            return "Qwen 3.5 9B"
         case .appleOnly:
             return "Apple Intelligence"
-        case .qwen:
-            return "Qwen 2.5 1.5B"
-        case .translateGemma:
-            return "TranslateGemma 4B"
         case .custom:
             return "Custom GGUF"
         }
@@ -45,12 +45,12 @@ public enum EnginePreference: String, CaseIterable, Codable, Identifiable, Senda
             return "Custom"
         case .appleOnly:
             return "Apple LLM"
-        case .hyMT:
-            return "HY-MT 1.8B"
-        case .translateGemma:
-            return "TranslateGemma 4B"
-        case .qwen:
-            return "Qwen 1.5B"
+        case .hyMT2:
+            return "Hy-MT2 7B"
+        case .gemma4E4B:
+            return "Gemma 4 E4B"
+        case .qwen35:
+            return "Qwen 3.5 9B"
         }
     }
 }
@@ -181,21 +181,18 @@ public final class AppPreferences {
         let customPath = defaults.string(forKey: Keys.customModelPath)
         var engine: EnginePreference
         if let rawEngine = defaults.string(forKey: Keys.enginePreference) {
-            // Legacy values: "auto" was Apple-then-Qwen, "llamaCppOnly" was the Qwen engine.
-            // A custom .gguf used to override every local engine, so migrate it to its own choice.
-            engine = rawEngine == "auto" ? .hyMT
-                : rawEngine == "llamaCppOnly" ? .qwen
-                : EnginePreference(rawValue: rawEngine) ?? .hyMT
+            engine = Self.parseEngine(rawEngine) ?? .hyMT2
+            // A custom .gguf used to override "auto" and "llamaCppOnly", so migrate it to its own choice.
             if (rawEngine == "auto" || rawEngine == "llamaCppOnly"),
                let customPath, !customPath.isEmpty {
                 engine = .custom
             }
         } else {
-            engine = .hyMT
+            engine = .hyMT2
         }
         self.enginePreference = engine
         if let rawFallback = defaults.string(forKey: Keys.fallbackEngine),
-           let parsed = EnginePreference(rawValue: rawFallback),
+           let parsed = Self.parseEngine(rawFallback),
            parsed != .custom,
            parsed != engine {
             self.fallbackEngine = parsed
@@ -221,6 +218,19 @@ public final class AppPreferences {
     public func resetShortcutsToDefaults() {
         quickTranslateShortcut = .defaultQuickTranslate
         pickerTranslateShortcut = .defaultLanguagePicker
+    }
+
+    private static func parseEngine(_ raw: String) -> EnginePreference? {
+        switch raw {
+        case "auto", "hyMT":
+            return .hyMT2
+        case "llamaCppOnly", "qwen":
+            return .qwen35
+        case "translateGemma":
+            return .gemma4E4B
+        default:
+            return EnginePreference(rawValue: raw)
+        }
     }
 
     private func saveCodable<T: Encodable>(_ value: T, forKey key: String) {

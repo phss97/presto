@@ -21,10 +21,10 @@ Settings → Translation Model lists one row per engine, each with its own actio
 
 | Option | Notes |
 | --- | --- |
-| HY-MT1.5 1.8B (Recommended) | Tencent model tuned for translation, ~1.1 GB. Default for new installs |
+| Hy-MT2 7B (Recommended) | Tencent translation-tuned model, ~4.6 GB. Follows custom rules across 33 languages |
+| Gemma 4 E4B | Google generalist model with natural phrasing, ~5.0 GB. 140+ languages |
+| Qwen 3.5 9B | Alibaba generalist model, ~5.7 GB. Strongest context & custom rules across 201 languages |
 | Apple Intelligence | No download. Some text may be refused by Apple's on-device model |
-| Qwen 2.5 1.5B | General-purpose model, ~986 MB |
-| TranslateGemma 4B | Google model tuned for translation, ~2.5 GB |
 | Custom GGUF | Any GGUF file on your Mac, chosen with the file picker |
 
 Click **Download** on a local model and Presto stores it in `~/Library/Application Support/Presto/Models`. Switching back to a model you already downloaded is instant.
@@ -63,7 +63,7 @@ The build script uses it automatically. To use a certificate with another name, 
 | Option | Effect |
 | --- | --- |
 | `--install [dir]` | Install the app to `/Applications`, or to `dir` |
-| `--bundle-model [file.gguf]` | Ship a local model inside the app (HY-MT1.5 1.8B by default) |
+| `--bundle-model [file.gguf]` | Ship a local model inside the app (Hy-MT2 7B by default) |
 
 ## License
 

@@ -96,16 +96,24 @@ public actor LlamaCppBackend {
             customInstructions: customInstructions
         )
         let userPrompt = TranslationPromptBuilder.userPrompt(for: text, targetLanguage: targetLanguage)
-        let formattedPrompt = (localModel?.usesGemmaTurns ?? false)
-            ? TranslationPromptBuilder.gemmaPrompt(
-                for: text,
-                targetLanguage: targetLanguage,
-                preserveMixedLanguages: preserveMixedLanguages,
-                customInstructions: customInstructions
-            )
-            : formatChatPrompt(model: model, system: systemPrompt, user: userPrompt)
+        let chatTemplate = llama_model_chat_template(model, nil).map { String(cString: $0) } ?? ""
+        let formattedPrompt: String
+        let addSpecial: Bool
+        if localModel == .gemma4E4B || (localModel == nil && chatTemplate.contains("<|turn>")) {
+            formattedPrompt = TranslationPromptBuilder.gemma4Prompt(system: systemPrompt, user: userPrompt)
+            addSpecial = true
+        } else if localModel == .hyMT2 || (localModel == nil && chatTemplate.contains("<|extra_4|>")) {
+            formattedPrompt = TranslationPromptBuilder.hyMT2Prompt(system: systemPrompt, user: userPrompt)
+            addSpecial = false
+        } else if localModel == .qwen35 {
+            formattedPrompt = TranslationPromptBuilder.qwen35Prompt(system: systemPrompt, user: userPrompt)
+            addSpecial = true
+        } else {
+            formattedPrompt = formatChatPrompt(model: model, system: systemPrompt, user: userPrompt)
+            addSpecial = true
+        }
 
-        let promptTokens = try tokenize(text: formattedPrompt, vocab: vocab, addSpecial: true, parseSpecial: true)
+        let promptTokens = try tokenize(text: formattedPrompt, vocab: vocab, addSpecial: addSpecial, parseSpecial: true)
         guard !promptTokens.isEmpty else {
             throw LlamaCppError.tokenizationFailed
         }
